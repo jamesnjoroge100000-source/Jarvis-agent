@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Jarvis</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 700px; margin: 40px auto; background:#0f1115; color:#e8e8e8; }
+  #log { border: 1px solid #333; border-radius: 8px; padding: 16px; height: 420px; overflow-y: auto; background:#15181f; }
+  .msg { margin-bottom: 14px; white-space: pre-wrap; line-height:1.4; }
+  .user { color: #7dd3fc; }
+  .assistant { color: #e8e8e8; }
+  #inputRow { display: flex; gap: 8px; margin-top: 12px; }
+  #input { flex: 1; padding: 10px; border-radius: 6px; border: 1px solid #333; background:#1b1f27; color:#fff; }
+  button { padding: 10px 16px; border-radius: 6px; border: none; background:#2563eb; color:#fff; cursor:pointer; }
+  button:hover { background:#1d4ed8; }
+</style>
+</head>
+<body>
+  <h2>🛡️ Jarvis — Cybersecurity Agent</h2>
+  <div id="log"></div>
+  <div id="inputRow">
+    <input id="input" placeholder="Ask about a CVE, paste code for review, describe an architecture..." />
+    <button onclick="send()">Send</button>
+    <button onclick="startVoice()" title="Speak">🎤</button>
+  </div>
+
+<script>
+let history = [];
+
+function addMsg(role, text) {
+  const log = document.getElementById('log');
+  const div = document.createElement('div');
+  div.className = 'msg ' + role;
+  div.textContent = (role === 'user' ? '> ' : '🛡️ ') + text;
+  log.appendChild(div);
+  log.scrollTop = log.scrollHeight;
+}
+
+async function send() {
+  const input = document.getElementById('input');
+  const message = input.value.trim();
+  if (!message) return;
+  addMsg('user', message);
+  input.value = '';
+
+  const res = await fetch('/chat', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ message, history })
+  });
+  const data = await res.json();
+  history = data.history;
+  addMsg('assistant', data.reply);
+  speak(data.reply);
+}
+
+document.getElementById('input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') send();
+});
+
+function startVoice() {
+  const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!Rec) { alert('Speech recognition not supported in this browser — try Chrome.'); return; }
+  const rec = new Rec();
+  rec.onresult = e => {
+    document.getElementById('input').value = e.results[0][0].transcript;
+    send();
+  };
+  rec.start();
+}
+
+function speak(text) {
+  const utter = new SpeechSynthesisUtterance(text);
+  speechSynthesis.speak(utter);
+}
+</script>
+</body>
+</html>
